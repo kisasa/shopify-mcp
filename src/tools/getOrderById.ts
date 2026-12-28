@@ -20,7 +20,7 @@ const orderByIdProjection = defineProjection({
   customer: "customer { id firstName lastName defaultEmailAddress { emailAddress } defaultPhoneNumber { phoneNumber } }",
   shippingAddress: "shippingAddress { address1 address2 city provinceCode zip country phone }",
   billingAddress: "billingAddress { address1 address2 city provinceCode zip country company phone firstName lastName }",
-  lineItems: "lineItems(first: 20) { edges { node { id title quantity originalTotalSet { shopMoney { amount currencyCode } } variant { id title sku } } } }",
+  lineItems: "lineItems(first: 20) { edges { node { id title quantity customAttributes { key value } originalTotalSet { shopMoney { amount currencyCode } } variant { id title sku } } } }",
   tags: "tags",
   note: "note",
   cancelReason: "cancelReason",

@@ -14,8 +14,9 @@ MCP Server for Shopify API, enabling interaction with store data through GraphQL
 - **Sales Channel Publishing**: List sales channels and publish or unpublish products on them (4 tools)
 - **Customer Management**: Full CRUD, merge, and address management (7 tools)
 - **Order Management**: Smart lookup, cancel, close/open, mark as paid, fulfillment, refunds, draft orders (11 tools)
-- **Metafield Management**: Get, set, and delete metafields on any resource (3 tools)
-- **Collection Management**: List collections and get collection details with products (2 tools)
+- **Metafield Management**: Get, set, and delete metafields on any resource, and create or update their definitions (5 tools)
+- **Collection Management**: Create, update, and publish collections, filled by tags or hand-picked products (6 tools)
+- **Online Store Content**: Pages, navigation menus, URL redirects, image uploads, and read-only access to theme files (13 tools)
 - **Configuration & Discovery**: Shop info, metafield definitions, locations, markets (4 tools)
 - **Inventory & Pricing**: Set quantities and unit costs, view levels/items, price lists, detailed variants (6 tools)
 - **Tag Management**: Add/remove tags on any taggable resource, including bulk operations (2 tools)
@@ -59,11 +60,15 @@ As of January 1, 2026, new Shopify apps are created in the **Dev Dashboard** and
    | `read_markets` | `get-markets` |
    | `read_draft_orders`, `write_draft_orders` | `create-draft-order`, `complete-draft-order` |
    | `read_merchant_managed_fulfillment_orders`, `write_merchant_managed_fulfillment_orders` | `get-fulfillment-orders`, `create-fulfillment` |
-   | `read_publications`, `write_publications` | `get-publications`, `get-product-publications`, `publish-product`, `unpublish-product` |
+   | `read_publications`, `write_publications` | `get-publications`, `get-product-publications`, `publish-product`, `unpublish-product`, `publish-collection`, `unpublish-collection` |
+   | `read_content`, `write_content` | `get-pages`, `get-page-by-id`, `create-page`, `update-page` |
+   | `read_online_store_navigation`, `write_online_store_navigation` | `get-menus`, `create-menu`, `update-menu`, `get-redirects`, `create-redirect` |
+   | `read_files`, `write_files` | `get-files`, `upload-files` |
+   | `read_themes` | `get-themes`, `get-theme-files` |
 
    For every tool, the full list is:
    ```
-   read_products,write_products,read_customers,write_customers,read_orders,write_orders,read_all_orders,read_inventory,write_inventory,read_locations,read_markets,read_draft_orders,write_draft_orders,read_merchant_managed_fulfillment_orders,write_merchant_managed_fulfillment_orders,read_publications,write_publications
+   read_products,write_products,read_customers,write_customers,read_orders,write_orders,read_all_orders,read_inventory,write_inventory,read_locations,read_markets,read_draft_orders,write_draft_orders,read_merchant_managed_fulfillment_orders,write_merchant_managed_fulfillment_orders,read_publications,write_publications,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_files,write_files,read_themes
    ```
 
    After changing scopes, release a new app version, approve it on the store, and restart the MCP server so it fetches a token with the new scopes.
@@ -206,7 +211,30 @@ shopify-mcp --clientId=<ID> --clientSecret=<SECRET> --domain=<YOUR_SHOP>.myshopi
 
 **⚠️ Important:** If you see errors about "SHOPIFY_ACCESS_TOKEN environment variable is required" when using command-line arguments, you might have a different package installed. Make sure you're using `@kisasa/shopify-mcp`, not `shopify-mcp-server` or the unscoped `shopify-mcp`.
 
-## Available Tools (52)
+### Run from a local checkout
+
+To use changes before they are published to npm, build the repository and point your MCP client at the result:
+
+```bash
+git clone https://github.com/kisasa/shopify-mcp.git
+cd shopify-mcp
+npm ci
+npm run build
+```
+
+Then set `"command": "node"` and `"args": ["/absolute/path/to/shopify-mcp/dist/index.js"]` in the client's config, with the same `env` values as above. After pulling new changes, run `npm ci` and `npm run build` again and restart the client.
+
+### Giving someone else access
+
+The server runs on each person's own computer, so nobody depends on yours being on. Each person needs:
+
+1. [Node.js](https://nodejs.org) 18 or later, and an MCP client such as Claude Desktop.
+2. The configuration from [Usage with Claude Desktop](#usage-with-claude-desktop). The `npx` version downloads the published package, so they don't need this repository.
+3. Credentials. Create a separate app for each person, following [Authentication](#authentication), so one person's access can be limited or removed without affecting the others. Give each app only the scopes that person needs.
+
+Treat the client secret like a password: send it through a password manager, and never commit it to a repository.
+
+## Available Tools (71)
 
 ### Shared Capabilities
 
@@ -254,7 +282,8 @@ The single-resource tools `get-product-by-id`, `get-order-by-id`, `get-customer-
      - `vendor` (string, optional): Vendor of the product
      - `productType` (string, optional): Type of the product
      - `tags` (array of strings, optional): Product tags
-     - `status` (string, optional): `"ACTIVE"`, `"DRAFT"`, or `"ARCHIVED"`. Default `"DRAFT"`
+     - `status` (string, optional): `"ACTIVE"`, `"DRAFT"`, `"ARCHIVED"`, or `"UNLISTED"`. Default `"DRAFT"`. Unlisted products can be opened by direct link but are hidden from collections, search, and recommendations
+     - `templateSuffix` (string, optional): Theme template for the product page, e.g. `"made-to-order"` for `templates/product.made-to-order.json`
      - `seo` (object, optional): `{ title, description }` for search engines
      - `metafields` (array of objects, optional): Custom metafields (`namespace`, `key`, `value`, `type`)
      - `productOptions` (array of objects, optional): Options to create inline, e.g. `[{ name: "Size", values: [{ name: "S" }, { name: "M" }] }]`. Max 3 options.
@@ -271,7 +300,8 @@ The single-resource tools `get-product-by-id`, `get-order-by-id`, `get-customer-
      - `vendor` (string, optional): New vendor
      - `productType` (string, optional): New product type
      - `tags` (array of strings, optional): New tags (overwrites existing)
-     - `status` (string, optional): `"ACTIVE"`, `"DRAFT"`, or `"ARCHIVED"`
+     - `status` (string, optional): `"ACTIVE"`, `"DRAFT"`, `"ARCHIVED"`, or `"UNLISTED"` (see `create-product`)
+     - `templateSuffix` (string, optional): Theme template for the product page (see `create-product`)
      - `seo` (object, optional): `{ title, description }` for search engines
      - `metafields` (array of objects, optional): Metafields to set or update
      - `collectionsToJoin` (array of strings, optional): Collection GIDs to add the product to
@@ -474,6 +504,7 @@ These tools work with sales channels (publications with an app catalog, such as 
      - `sortKey` (string, optional): One of `CREATED_AT`, `ORDER_NUMBER`, `TOTAL_PRICE`, `FINANCIAL_STATUS`, `FULFILLMENT_STATUS`, `UPDATED_AT`, `CUSTOMER_NAME`, `PROCESSED_AT`, `ID`, `RELEVANCE`
      - `reverse` (boolean, optional): Reverse the sort order
      - `after` / `before` (string, optional): Pagination cursors
+   - Line items include `customAttributes`: the properties the shopper entered, such as engraving text. `get-order-by-id` and `get-customer-orders` return them too
 
 2. **`get-order-by-id`**
 
@@ -570,7 +601,7 @@ These tools work with sales channels (publications with an app catalog, such as 
      - `draftOrderId` (string, required): Draft order GID
      - `paymentGatewayId` (string, optional): Payment gateway GID
 
-### Metafield Management (3 tools)
+### Metafield Management (5 tools)
 
 1. **`get-metafields`**
 
@@ -593,6 +624,25 @@ These tools work with sales channels (publications with an app catalog, such as 
    - Delete metafields from any Shopify resource
    - Inputs:
      - `metafields` (array, required): Metafields to delete, each with `ownerId`, `namespace`, `key`
+
+4. **`create-metafield-definition`**
+
+   - Create a custom field on products, collections, pages, and other resources. Needs the scope of the resource it belongs to (e.g. `write_products`)
+   - Inputs:
+     - `ownerType` (string, required): e.g. `PRODUCT`, `COLLECTION`, `PAGE`
+     - `name` (string, required): Name shown in the Shopify admin
+     - `key` (string, required): 2-64 letters, numbers, hyphens, or underscores
+     - `type` (string, required): e.g. `"single_line_text_field"`, `"rich_text_field"`, `"file_reference"`. Can't be changed later
+     - `namespace` (string, default: `"custom"`)
+     - `description` (string, optional): Help text shown in the Shopify admin
+     - `storefrontAccess` (string, optional): `"PUBLIC_READ"` lets the storefront read the values, which makes them public. `"NONE"` keeps them private. If omitted, Shopify's default applies
+     - `pin` (boolean, optional): Show the field on the resource's page in the Shopify admin
+     - `validations` (array, optional): `{ name, value }` [validation options](https://shopify.dev/docs/apps/build/metafields/list-of-validation-options)
+
+5. **`update-metafield-definition`**
+
+   - Update a definition's `name`, `description`, `storefrontAccess`, `pin`, or `validations`
+   - Inputs: `ownerType` and `key` (required) and `namespace` (default `"custom"`) find the definition and can't be changed
 
 ### Inventory Management (2 tools)
 
@@ -637,7 +687,7 @@ These tools work with sales channels (publications with an app catalog, such as 
      - `tags` (array of strings, required): Tags to add or remove
      - `action` (string, required): `"add"` or `"remove"`
 
-### Collection Management (2 tools)
+### Collection Management (6 tools)
 
 1. **`get-collections`**
 
@@ -654,7 +704,74 @@ These tools work with sales channels (publications with an app catalog, such as 
    - Inputs:
      - `collectionId` (string, required): Collection ID (e.g. `gid://shopify/Collection/123` or just `123`)
      - `productsFirst` (number, default: 25, max 100): Number of products to include (0 to skip)
-     - `fields` (array, optional): Collection-level fields to fetch (`id`, `title`, `handle`, `descriptionHtml`, `sortOrder`, `templateSuffix`, `updatedAt`, `productsCount`, `ruleSet`, `image`, `seo`)
+     - `fields` (array, optional): Collection-level fields to fetch (`id`, `title`, `handle`, `descriptionHtml`, `sortOrder`, `templateSuffix`, `updatedAt`, `productsCount`, `ruleSet`, `sources`, `image`, `seo`). `sources` shows how products are included, such as tag rules, and is only returned when requested
+
+3. **`create-collection`**
+
+   - Create a collection filled by product tags, hand-picked products, or both. It isn't visible on any sales channel until you call `publish-collection`. Uses collection `sources`, which need API version 2026-07 or later
+   - Inputs:
+     - `title` (string, required)
+     - `tags` (array of strings, optional): Automatically include products with these tags
+     - `matchTags` (string, default: `"ANY"`): Whether a product needs `"ANY"` of the tags or `"ALL"` of them
+     - `productIds` (array of strings, optional, max 250): Products to include by hand
+     - `handle`, `descriptionHtml`, `image` (`{ src, altText }`), `sortOrder`, `templateSuffix`, `seo` (optional)
+
+4. **`update-collection`**
+
+   - Update a collection's details or which products it includes. Only the fields you pass change
+   - Inputs:
+     - `collectionId` (string, required): GID or bare number
+     - `title` and the optional fields of `create-collection`
+     - `redirectNewHandle` (boolean, optional): If true, the old handle redirects to the new one
+     - `tags`, `matchTags` (optional): Replace the tag rule. An empty `tags` array removes it. Other conditions, such as product type, are kept
+     - `productIdsToAdd`, `productIdsToRemove` (arrays of strings, optional, max 250): Hand-picked products to add or remove
+   - Product changes are refused on collections with several product sources of their own; change those in the Shopify admin
+
+5. **`publish-collection`**
+
+   - Publish a collection to one or more sales channels
+   - Inputs: `collectionId` (required), and exactly one of `publicationIds` or `publicationNames`, as in `publish-product`
+   - Returns: the collection's state on every channel afterwards, plus `userErrors`
+
+6. **`unpublish-collection`**
+
+   - Unpublish a collection from one or more sales channels. Same inputs as `publish-collection`
+
+### Online Store Content (13 tools)
+
+**Pages** (`read_content`, `write_content`)
+
+1. **`get-pages`** — List pages with handle, template, and visibility. Inputs: `query`, `first` (default 50, max 250), `after`
+2. **`get-page-by-id`** — Get one page with its full HTML body. Input: `pageId` (GID or bare number)
+3. **`create-page`** — Create a page. Inputs: `title` (required), `handle`, `body` (HTML), `templateSuffix`, `isPublished`. Pages start hidden unless `isPublished` is true
+4. **`update-page`** — Update a page. Inputs: `pageId` (required), any of the `create-page` fields, and `redirectNewHandle`. `body` replaces the whole page body
+
+**Menus** (`read_online_store_navigation`, `write_online_store_navigation`)
+
+5. **`get-menus`** — List navigation menus with their nested items. Inputs: `first` (default 25, max 50), `after`
+6. **`create-menu`** — Create a menu. It doesn't show on the site until a theme section uses it. Inputs (all required):
+   - `title`, `handle`
+   - `items`: up to three nested levels of `{ title, type, resourceId?, url?, tags?, items? }`. Types such as `COLLECTION` and `PAGE` need `resourceId`, `HTTP` needs `url`, and `FRONTPAGE` needs neither
+7. **`update-menu`** — Update a menu. Inputs: `menuId` (required), `title`, `handle`, `items`. `items` is the complete new list, so items left out are removed. Returns `previousMenu` so the old items can be restored
+
+**Redirects** (`read_online_store_navigation`, `write_online_store_navigation`)
+
+8. **`get-redirects`** — List URL redirects. Inputs: `query`, `first` (default 50, max 250), `after`
+9. **`create-redirect`** — Create a URL redirect. Inputs (both required): `path` (e.g. `/old-page`), `target` (a path or full URL)
+
+**Files** (`read_files`, `write_files`)
+
+10. **`get-files`** — List files, newest first, or fetch specific ones. Inputs: `ids`, or `query`, `first` (default 25, max 100), `after`. Returns each file's `status`, `url`, and `themeReference` (the `shopify://shop_images/...` address that theme image settings use)
+11. **`upload-files`** — Upload up to 20 images to the store's Files area, where they get a public URL. Input: `files`, each with `url` or `filePath`, plus optional `filename` and `alt`
+    - `filePath` is an absolute path on the computer running this server. Only JPEG, PNG, GIF, WebP, and HEIC images up to 20 MB are accepted, checked by content rather than by extension
+    - Shopify processes files after the upload, so call `get-files` with the returned IDs until `status` is `READY`
+
+**Themes, read only** (`read_themes`)
+
+12. **`get-themes`** — List themes with their ID, name, and role (`MAIN` is the live theme). Input: `first` (default 25, max 50)
+13. **`get-theme-files`** — List a theme's files, or read specific ones. Inputs: `themeId` (required), `filenames` (up to 50, `*` matches any characters), `includeContent` (default false, needs `filenames`), `first` (default 250, max 500), `after`
+
+There are no tools to change, publish, or delete themes. To edit theme files, use [Shopify's GitHub integration](https://shopify.dev/docs/storefronts/themes/tools/github) or [Shopify CLI](https://shopify.dev/docs/storefronts/themes/tools/cli).
 
 ### Configuration & Discovery (4 tools)
 

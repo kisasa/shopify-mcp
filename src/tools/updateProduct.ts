@@ -12,7 +12,11 @@ const UpdateProductInputSchema = z.object({
   vendor: z.string().optional(),
   productType: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  status: z.enum(["ACTIVE", "DRAFT", "ARCHIVED"]).optional(),
+  status: z
+    .enum(["ACTIVE", "DRAFT", "ARCHIVED", "UNLISTED"])
+    .optional()
+    .describe("UNLISTED products can be opened by direct link but are hidden from collections, search, and recommendations. Themes only get them when they are picked individually. Needs API version 2025-10 or later."),
+  templateSuffix: z.string().optional().describe("Theme template for the product page, without the prefix or extension: 'made-to-order' uses templates/product.made-to-order.json."),
   seo: z
     .object({
       title: z.string().optional(),
@@ -71,6 +75,7 @@ const updateProduct = {
               vendor
               productType
               status
+              templateSuffix
               tags
               seo {
                 title
@@ -136,6 +141,7 @@ const updateProduct = {
           vendor: product.vendor,
           productType: product.productType,
           status: product.status,
+          templateSuffix: product.templateSuffix,
           tags: product.tags,
           seo: product.seo,
           metafields: product.metafields?.edges.map((e: any) => e.node) || [],
