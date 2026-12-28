@@ -70,6 +70,31 @@ import { getProductPublications } from "./getProductPublications.js";
 import { publishProduct } from "./publishProduct.js";
 import { unpublishProduct } from "./unpublishProduct.js";
 
+// Collection write tools
+import { createCollection } from "./createCollection.js";
+import { updateCollection } from "./updateCollection.js";
+import { publishCollection } from "./publishCollection.js";
+import { unpublishCollection } from "./unpublishCollection.js";
+
+// Metafield definition write tools
+import { createMetafieldDefinition } from "./createMetafieldDefinition.js";
+import { updateMetafieldDefinition } from "./updateMetafieldDefinition.js";
+
+// Online store content tools
+import { getPages } from "./getPages.js";
+import { getPageById } from "./getPageById.js";
+import { createPage } from "./createPage.js";
+import { updatePage } from "./updatePage.js";
+import { getMenus } from "./getMenus.js";
+import { createMenu } from "./createMenu.js";
+import { updateMenu } from "./updateMenu.js";
+import { getRedirects } from "./getRedirects.js";
+import { createRedirect } from "./createRedirect.js";
+import { getFiles } from "./getFiles.js";
+import { uploadFiles } from "./uploadFiles.js";
+import { getThemes } from "./getThemes.js";
+import { getThemeFiles } from "./getThemeFiles.js";
+
 export const tools: ShopifyTool[] = [
   // Products (10)
   getProducts,
@@ -132,4 +157,26 @@ export const tools: ShopifyTool[] = [
   getProductPublications,
   publishProduct,
   unpublishProduct,
+  // Collection writes (4)
+  createCollection,
+  updateCollection,
+  publishCollection,
+  unpublishCollection,
+  // Metafield definition writes (2)
+  createMetafieldDefinition,
+  updateMetafieldDefinition,
+  // Online store content (13)
+  getPages,
+  getPageById,
+  createPage,
+  updatePage,
+  getMenus,
+  createMenu,
+  updateMenu,
+  getRedirects,
+  createRedirect,
+  getFiles,
+  uploadFiles,
+  getThemes,
+  getThemeFiles,
 ];

@@ -17,7 +17,7 @@ const orderProjection = defineProjection({
   tax: "totalTaxSet { shopMoney { amount currencyCode } }",
   customer: "customer { id firstName lastName defaultEmailAddress { emailAddress } }",
   shippingAddress: "shippingAddress { address1 address2 city provinceCode zip country phone }",
-  lineItems: "lineItems(first: 10) { edges { node { id title quantity originalTotalSet { shopMoney { amount currencyCode } } variant { id title sku } } } }",
+  lineItems: "lineItems(first: 10) { edges { node { id title quantity customAttributes { key value } originalTotalSet { shopMoney { amount currencyCode } } variant { id title sku } } } }",
   tags: "tags",
   note: "note",
 });

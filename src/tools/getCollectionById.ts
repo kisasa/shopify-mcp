@@ -15,6 +15,22 @@ const collectionByIdProjection = defineProjection({
   updatedAt: "updatedAt",
   productsCount: "productsCount { count }",
   ruleSet: "ruleSet { appliedDisjunctively rules { column relation condition } }",
+  sources: `sources {
+    __typename
+    id
+    title
+    ... on CollectionConditionsSource {
+      shareable
+      inclusion {
+        matchType
+        conditions {
+          __typename
+          id
+          ... on CollectionSourceInclusionConditionProductTag { tagRelation: relation tagMatchType: matchType tags: values }
+        }
+      }
+    }
+  }`,
   image: "image { url altText width height }",
   seo: "seo { title description }",
 });
@@ -37,7 +53,9 @@ const GetCollectionByIdInputSchema = z.object({
     ),
   fields: collectionByIdProjection.fieldsParam({
     noun: "collection",
-    extra: "Products are controlled separately via 'productsFirst'.",
+    extra:
+      "Products are controlled separately via 'productsFirst'. " +
+      "'sources' shows how products are included, such as tag rules, and is only returned when requested.",
   }),
 });
 type GetCollectionByIdInput = z.infer<typeof GetCollectionByIdInputSchema>;

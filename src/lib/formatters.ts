@@ -28,6 +28,8 @@ interface RawLineItemNode {
   id: string;
   title: string;
   quantity: number;
+  /** Line item properties the shopper entered, such as engraving text */
+  customAttributes: Array<{ key: string; value: string | null }>;
   originalTotalSet: {
     shopMoney: { amount: string; currencyCode: string };
   };
@@ -53,6 +55,7 @@ export function formatLineItems(lineItems: RawLineItemConnection) {
       id: item.id,
       title: item.title,
       quantity: item.quantity,
+      customAttributes: item.customAttributes,
       originalTotal: item.originalTotalSet.shopMoney,
       variant: item.variant
         ? {

@@ -1,6 +1,7 @@
 import type { GraphQLClient } from "graphql-request";
 import { gql } from "graphql-request";
 import { z } from "zod";
+import { normalizeGid } from "./normalize.js";
 import { edgesToNodes } from "./toolUtils.js";
 import type { ShopifyUserError } from "./toolUtils.js";
 
@@ -20,7 +21,8 @@ export interface SalesChannel {
   supportsFuturePublishing: boolean;
 }
 
-export interface ProductPublicationState {
+/** One resource's state on one sales channel. */
+export interface PublicationState {
   publicationId: string;
   name: string;
   published: boolean;
@@ -87,15 +89,31 @@ export async function fetchSalesChannels(client: GraphQLClient): Promise<SalesCh
 }
 
 /**
- * The product's state on every sales channel. resourcePublicationsV2 only lists
- * publications the product is published or staged on, so channels missing from
- * it are reported as unpublished.
+ * Merge a resource's resourcePublicationsV2 with the full channel list.
+ * resourcePublicationsV2 only lists publications the resource is published or
+ * staged on, so channels missing from it are reported as unpublished.
  */
+function toPublicationStates(channels: SalesChannel[], resourcePublications: any): PublicationState[] {
+  const byPublication = new Map(
+    edgesToNodes<any>(resourcePublications).map((rp) => [rp.publication.id, rp]),
+  );
+  return channels.map((c) => {
+    const rp = byPublication.get(c.id);
+    return {
+      publicationId: c.id,
+      name: c.name,
+      published: rp?.isPublished ?? false,
+      publishDate: rp?.publishDate ?? null,
+    };
+  });
+}
+
+/** The product's state on every sales channel. */
 export async function fetchProductPublicationState(
   client: GraphQLClient,
   productId: string,
   channels?: SalesChannel[],
-): Promise<{ productId: string; title: string; publications: ProductPublicationState[] }> {
+): Promise<{ productId: string; title: string; publications: PublicationState[] }> {
   const query = gql`
     #graphql
 
@@ -129,42 +147,89 @@ export async function fetchProductPublicationState(
     throw new Error(`Failed to get product publications: Product ${productId} not found`);
   }
 
-  const byPublication = new Map(
-    edgesToNodes<any>(data.product.resourcePublicationsV2).map((rp) => [rp.publication.id, rp]),
-  );
-
   return {
     productId: data.product.id,
     title: data.product.title,
-    publications: allChannels.map((c) => {
-      const rp = byPublication.get(c.id);
-      return {
-        publicationId: c.id,
-        name: c.name,
-        published: rp?.isPublished ?? false,
-        publishDate: rp?.publishDate ?? null,
-      };
-    }),
+    publications: toPublicationStates(allChannels, data.product.resourcePublicationsV2),
   };
 }
 
-/** Shared input for publish-product / unpublish-product. */
-export const PublishTargetInputSchema = z.object({
-  productId: z.string().min(1).describe("Shopify product GID (e.g. gid://shopify/Product/123)"),
+/** The collection's state on every sales channel. */
+export async function fetchCollectionPublicationState(
+  client: GraphQLClient,
+  collectionId: string,
+  channels?: SalesChannel[],
+): Promise<{ collectionId: string; title: string; publications: PublicationState[] }> {
+  const query = gql`
+    #graphql
+
+    query collectionPublicationState($id: ID!) {
+      collection(id: $id) {
+        id
+        title
+        resourcePublicationsV2(first: 250, onlyPublished: false) {
+          edges {
+            node {
+              isPublished
+              publishDate
+              publication {
+                id
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const [allChannels, data] = await Promise.all([
+    channels ?? fetchSalesChannels(client),
+    client.request(query, { id: collectionId }) as Promise<{
+      collection: { id: string; title: string; resourcePublicationsV2: any } | null;
+    }>,
+  ]);
+
+  if (!data.collection) {
+    throw new Error(`Failed to get collection publications: Collection ${collectionId} not found`);
+  }
+
+  return {
+    collectionId: data.collection.id,
+    title: data.collection.title,
+    publications: toPublicationStates(allChannels, data.collection.resourcePublicationsV2),
+  };
+}
+
+/** The sales channels to publish to or unpublish from. */
+const channelTargetShape = {
   publicationIds: z.array(z.string().min(1)).min(1).optional()
     .describe("Publication GIDs (from get-publications). Provide this OR publicationNames."),
   publicationNames: z.array(z.string().min(1)).min(1).optional()
     .describe("Sales channel names exactly as returned by get-publications, e.g. [\"Online Store\", \"Point of Sale\"]. Provide this OR publicationIds."),
+};
+
+/** Shared input for publish-product / unpublish-product. */
+export const PublishTargetInputSchema = z.object({
+  productId: z.string().min(1).describe("Shopify product GID (e.g. gid://shopify/Product/123)"),
+  ...channelTargetShape,
 });
 
 export type PublishTargetInput = z.infer<typeof PublishTargetInputSchema>;
+
+/** Shared input for publish-collection / unpublish-collection. */
+export const PublishCollectionInputSchema = z.object({
+  collectionId: z.string().min(1).describe("The collection ID (e.g. gid://shopify/Collection/123 or just 123)"),
+  ...channelTargetShape,
+});
+
+export type PublishCollectionInput = z.infer<typeof PublishCollectionInputSchema>;
 
 /**
  * Resolve publication IDs from either explicit IDs or channel names.
  * Each name must match exactly one sales channel.
  */
 export function resolvePublicationIds(
-  input: PublishTargetInput,
+  input: Pick<PublishTargetInput, "publicationIds" | "publicationNames">,
   channels: SalesChannel[],
 ): string[] {
   const { publicationIds, publicationNames } = input;
@@ -187,15 +252,13 @@ export function resolvePublicationIds(
   });
 }
 
-/** Run publishablePublish / publishableUnpublish and return the resulting state plus userErrors. */
-export async function changeProductPublications(
+/** Run publishablePublish / publishableUnpublish on any publishable resource and return its userErrors. */
+async function changePublications(
   client: GraphQLClient,
   mode: "publish" | "unpublish",
-  input: PublishTargetInput,
-) {
-  const channels = await fetchSalesChannels(client);
-  const publicationIds = resolvePublicationIds(input, channels);
-
+  resourceId: string,
+  publicationIds: string[],
+): Promise<ShopifyUserError[]> {
   const mutation =
     mode === "publish"
       ? gql`
@@ -225,14 +288,36 @@ export async function changeProductPublications(
 
   const field = mode === "publish" ? "publishablePublish" : "publishableUnpublish";
   const data = (await client.request(mutation, {
-    id: input.productId,
+    id: resourceId,
     input: publicationIds.map((publicationId) => ({ publicationId })),
   })) as Record<string, { userErrors: ShopifyUserError[] }>;
 
-  const state = await fetchProductPublicationState(client, input.productId, channels);
+  return data[field].userErrors;
+}
 
-  return {
-    ...state,
-    userErrors: data[field].userErrors,
-  };
+/** Publish or unpublish a product and return the resulting state plus userErrors. */
+export async function changeProductPublications(
+  client: GraphQLClient,
+  mode: "publish" | "unpublish",
+  input: PublishTargetInput,
+) {
+  const channels = await fetchSalesChannels(client);
+  const publicationIds = resolvePublicationIds(input, channels);
+  const userErrors = await changePublications(client, mode, input.productId, publicationIds);
+  const state = await fetchProductPublicationState(client, input.productId, channels);
+  return { ...state, userErrors };
+}
+
+/** Publish or unpublish a collection and return the resulting state plus userErrors. */
+export async function changeCollectionPublications(
+  client: GraphQLClient,
+  mode: "publish" | "unpublish",
+  input: PublishCollectionInput,
+) {
+  const collectionId = normalizeGid("Collection", input.collectionId);
+  const channels = await fetchSalesChannels(client);
+  const publicationIds = resolvePublicationIds(input, channels);
+  const userErrors = await changePublications(client, mode, collectionId, publicationIds);
+  const state = await fetchCollectionPublicationState(client, collectionId, channels);
+  return { ...state, userErrors };
 }

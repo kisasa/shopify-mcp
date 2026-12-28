@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kisasa/shopify-mcp",
   "title": "Shopify",
-  "description": "Shopify Admin API tools: products, media, orders, customers, inventory, and sales channels",
-  "version": "1.2.1",
+  "description": "Shopify Admin API tools: products, collections, pages, menus, orders, customers, and inventory",
+  "version": "1.3.0",
   "repository": {
     "url": "https://github.com/kisasa/shopify-mcp",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@kisasa/shopify-mcp",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "transport": {
         "type": "stdio"
       },
