@@ -7,7 +7,7 @@ import { edgesToNodes, handleToolError } from "../lib/toolUtils.js";
 const GetRedirectsInputSchema = z.object({
   first: z.number().min(1).max(250).default(50).describe("Number of redirects to return (default 50, max 250)"),
   after: z.string().optional().describe("Cursor for pagination"),
-  query: z.string().optional().describe("Search query (e.g. 'path:/earrings' or 'target:/pages/earrings')"),
+  query: z.string().optional().describe("Search query (e.g. 'path:/old-page' or 'target:/pages/new-page')"),
 });
 
 type GetRedirectsInput = z.infer<typeof GetRedirectsInputSchema>;

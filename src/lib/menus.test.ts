@@ -5,10 +5,10 @@ describe("toMenuItemInputs", () => {
   const items = [
     {
       id: "gid://shopify/MenuItem/1",
-      title: "Occasions",
+      title: "About us",
       type: "PAGE",
       resourceId: "gid://shopify/Page/1",
-      url: "/pages/occasions",
+      url: "/pages/about-us",
       tags: [],
       items: [{ id: "gid://shopify/MenuItem/2", title: "Blog", type: "HTTP", url: "https://example.com", items: [] }],
     },
@@ -18,7 +18,7 @@ describe("toMenuItemInputs", () => {
     expect(toMenuItemInputs(items, { keepIds: true })).toEqual([
       {
         id: "gid://shopify/MenuItem/1",
-        title: "Occasions",
+        title: "About us",
         type: "PAGE",
         resourceId: "gid://shopify/Page/1",
         items: [{ id: "gid://shopify/MenuItem/2", title: "Blog", type: "HTTP", url: "https://example.com" }],

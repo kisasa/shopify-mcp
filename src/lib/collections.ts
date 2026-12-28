@@ -37,7 +37,7 @@ export const collectionFieldsShape = {
     .string()
     .optional()
     .describe(
-      "Theme template for the collection page, without the prefix or extension: 'occasion' uses templates/collection.occasion.json",
+      "Theme template for the collection page, without the prefix or extension: 'landing' uses templates/collection.landing.json",
     ),
   seo: z
     .object({

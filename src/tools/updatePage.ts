@@ -19,7 +19,7 @@ const UpdatePageInputSchema = z.object({
     .string()
     .optional()
     .describe(
-      "Theme template, without the prefix or extension: 'occasions' uses templates/page.occasions.json. " +
+      "Theme template, without the prefix or extension: 'landing' uses templates/page.landing.json. " +
         "An empty string resets to the default template.",
     ),
   redirectNewHandle: z

@@ -9,11 +9,11 @@ const CreateRedirectInputSchema = z.object({
   path: z
     .string()
     .regex(/^\/[^/]/, "Path must start with a single / and leave out the domain")
-    .describe("The old address, without the domain, e.g. '/earrings'"),
+    .describe("The old address, without the domain, e.g. '/old-page'"),
   target: z
     .string()
     .min(1)
-    .describe("Where to send visitors: a path such as '/pages/earrings', or a full URL"),
+    .describe("Where to send visitors: a path such as '/pages/new-page', or a full URL"),
 });
 
 type CreateRedirectInput = z.infer<typeof CreateRedirectInputSchema>;

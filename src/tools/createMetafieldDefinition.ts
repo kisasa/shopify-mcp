@@ -14,7 +14,7 @@ const CreateMetafieldDefinitionInputSchema = z.object({
   ownerType: metafieldOwnerTypeSchema.describe(
     `The resource type the field belongs to (e.g. PRODUCT, COLLECTION, PAGE). ${OWNER_TYPE_NAMING_NOTE}`,
   ),
-  name: z.string().min(1).describe("Name shown in the Shopify admin, e.g. 'Turnaround time'"),
+  name: z.string().min(1).describe("Name shown in the Shopify admin, e.g. 'Care instructions'"),
   namespace: z
     .string()
     .min(3)
@@ -24,7 +24,7 @@ const CreateMetafieldDefinitionInputSchema = z.object({
   key: z
     .string()
     .regex(/^[A-Za-z0-9_-]{2,64}$/, "Key must be 2-64 letters, numbers, hyphens, or underscores")
-    .describe("Identifier within the namespace, e.g. 'turnaround_time'"),
+    .describe("Identifier within the namespace, e.g. 'care_instructions'"),
   type: z
     .string()
     .min(1)

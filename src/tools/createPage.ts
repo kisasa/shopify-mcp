@@ -19,7 +19,7 @@ const CreatePageInputSchema = z.object({
   templateSuffix: z
     .string()
     .optional()
-    .describe("Theme template, without the prefix or extension: 'occasions' uses templates/page.occasions.json"),
+    .describe("Theme template, without the prefix or extension: 'landing' uses templates/page.landing.json"),
 });
 
 type CreatePageInput = z.infer<typeof CreatePageInputSchema>;
